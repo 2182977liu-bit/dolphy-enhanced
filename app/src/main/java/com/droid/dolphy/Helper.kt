@@ -65,8 +65,8 @@ object Helper {
 
     @RequiresApi(Build.VERSION_CODES.S)
     fun isPermissionGranted(c: Context): Boolean {
-        return (ActivityCompat.checkSelfPermission(c, Manifest.permission.BLUETOOTH_ADVERTISE) == PackageManager.PERMISSION_GRANTED) &&
-            (ActivityCompat.checkSelfPermission(c, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
+        return (BluetoothPermCompat.check(c, Manifest.permission.BLUETOOTH_ADVERTISE) == PackageManager.PERMISSION_GRANTED) &&
+            (BluetoothPermCompat.check(c, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED)
     }
 
     fun convertHexToByteArray(hex: String): ByteArray {

@@ -1,5 +1,7 @@
 package com.droid.dolphy.hid
 
+import com.droid.dolphy.BluetoothPermCompat
+
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -639,9 +641,7 @@ class KeyboardService : Service() {
 
     private fun hasConnectPermission(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            ContextCompat.checkSelfPermission(
-                this, Manifest.permission.BLUETOOTH_CONNECT
-            ) == PackageManager.PERMISSION_GRANTED
+            BluetoothPermCompat.check(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
         } else true
     }
 

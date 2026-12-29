@@ -1,6 +1,8 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 package com.droid.dolphy.hid
 
+import com.droid.dolphy.BluetoothPermCompat
+
 import com.droid.dolphy.DolphyIconButton
 
 import android.Manifest
@@ -191,7 +193,7 @@ class HidKeyboardActivity : ComponentActivity(), KeyboardService.Listener {
                         intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
                     }
                     d ?: return
-                    val hasConnect = ActivityCompat.checkSelfPermission(this@HidKeyboardActivity, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+                    val hasConnect = BluetoothPermCompat.check(this@HidKeyboardActivity, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
                     if (!hasConnect) return
                     val name = runCatching { d.name ?: d.address }.getOrDefault(d.address)
                     val paired = runCatching { d.bondState == BluetoothDevice.BOND_BONDED }.getOrDefault(false)
@@ -209,10 +211,7 @@ class HidKeyboardActivity : ComponentActivity(), KeyboardService.Listener {
 
                     val target = pendingDeviceAddress
                     if (target != null && d.address == target && pendingDeviceKind == BtDeviceKind.Computer) {
-                        val hasConnect = ActivityCompat.checkSelfPermission(
-                            this@HidKeyboardActivity,
-                            Manifest.permission.BLUETOOTH_CONNECT
-                        ) == PackageManager.PERMISSION_GRANTED
+                        val hasConnect = BluetoothPermCompat.check(this@HidKeyboardActivity, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
                         if (!hasConnect) return
                         val bondState = runCatching { d.bondState }.getOrDefault(BluetoothDevice.BOND_NONE)
                         if (bondState == BluetoothDevice.BOND_BONDED) {
@@ -265,7 +264,7 @@ class HidKeyboardActivity : ComponentActivity(), KeyboardService.Listener {
         }
 
 
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+        if (BluetoothPermCompat.check(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             originalBtName = adapter.name
         }
 
@@ -675,7 +674,7 @@ class HidKeyboardActivity : ComponentActivity(), KeyboardService.Listener {
         runCatching { unregisterReceiver(discoveryReceiver) }
 
 
-        if (originalBtName != null && (ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < Build.VERSION_CODES.S)) {
+        if (originalBtName != null && (BluetoothPermCompat.check(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < Build.VERSION_CODES.S)) {
             bluetoothAdapter?.name = originalBtName
         }
 
@@ -709,7 +708,7 @@ class HidKeyboardActivity : ComponentActivity(), KeyboardService.Listener {
                 waitingForPcBondUntilMs = 0L
                 reconnectInProgress = false
                 reconnectAttemptCount = 0
-                val hasConnect = ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+                val hasConnect = BluetoothPermCompat.check(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
                 val name = if (hasConnect) runCatching { device.name ?: device.address }.getOrDefault(device.address) else device.address
                 val kind = detectDeviceKind(device, name)
                 activeDeviceAddress = device.address
@@ -764,10 +763,7 @@ class HidKeyboardActivity : ComponentActivity(), KeyboardService.Listener {
 
                 if (waitingForPcBond && pendingDeviceKind == BtDeviceKind.Computer) {
                     val now = System.currentTimeMillis()
-                    val hasConnect = ActivityCompat.checkSelfPermission(
-                        this,
-                        Manifest.permission.BLUETOOTH_CONNECT
-                    ) == PackageManager.PERMISSION_GRANTED
+                    val hasConnect = BluetoothPermCompat.check(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
                     val bondState = if (hasConnect) {
                         runCatching { device.bondState }.getOrDefault(BluetoothDevice.BOND_NONE)
                     } else {
@@ -801,7 +797,7 @@ class HidKeyboardActivity : ComponentActivity(), KeyboardService.Listener {
                 }
                 if (wasConnecting) {
                     val isPaired = runCatching {
-                        ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED &&
+                        BluetoothPermCompat.check(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED &&
                             device.bondState == BluetoothDevice.BOND_BONDED
                     }.getOrDefault(false)
                     if (!isPaired) showFailedDialog.value = true
@@ -824,7 +820,7 @@ class HidKeyboardActivity : ComponentActivity(), KeyboardService.Listener {
     }
 
     private fun loadPairedDevices(adapter: BluetoothAdapter) {
-        val hasConnect = ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+        val hasConnect = BluetoothPermCompat.check(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
         if (!hasConnect) return
         val current = deviceMap.value.toMutableMap()
         adapter.bondedDevices?.forEach { d ->
@@ -836,7 +832,7 @@ class HidKeyboardActivity : ComponentActivity(), KeyboardService.Listener {
 
     private fun startDiscovery(adapter: BluetoothAdapter) {
         val hasScan = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
+            BluetoothPermCompat.check(this, Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
         } else true
         if (!hasScan) return
         if (adapter.isDiscovering) adapter.cancelDiscovery()
@@ -854,7 +850,7 @@ class HidKeyboardActivity : ComponentActivity(), KeyboardService.Listener {
     private fun stopDiscoveryIfRunning() {
         val adapter = bluetoothAdapter ?: return
         val hasScan = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
+            BluetoothPermCompat.check(this, Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
         } else true
         if (!hasScan) return
         if (adapter.isDiscovering) {
@@ -954,7 +950,7 @@ class HidKeyboardActivity : ComponentActivity(), KeyboardService.Listener {
             BluetoothProfile.STATE_CONNECTED -> {
                 service.getCurrentConnection()?.let { hidConnectionState.value = it }
                 val device = service.getConnectedDevice() ?: return
-                val hasConnect = ActivityCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+                val hasConnect = BluetoothPermCompat.check(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
                 val name = if (hasConnect) runCatching { device.name ?: device.address }.getOrDefault(device.address) else device.address
                 val kind = detectDeviceKind(device, name)
                 activeDeviceAddress = device.address

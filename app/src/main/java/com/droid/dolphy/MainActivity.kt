@@ -5722,7 +5722,7 @@ fun DeviceSelectionButton(viewModel: SpamViewModel, selectedDevice: BluetoothDev
     }
 
     GradientButton(
-        text = if (ActivityCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) stringResource(R.string.hid_pair_permission_required) else selectedDevice?.name?.uppercase() ?: stringResource(R.string.hid_select_device_upper),
+        text = if (BluetoothPermCompat.check(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) stringResource(R.string.hid_pair_permission_required) else selectedDevice?.name?.uppercase() ?: stringResource(R.string.hid_select_device_upper),
         onClick = {
             vibrate(context)
             viewModel.startDeviceScan(); showDeviceDialog = true
@@ -5737,7 +5737,7 @@ fun DeviceSelectionButton(viewModel: SpamViewModel, selectedDevice: BluetoothDev
 @Composable
 fun DeviceItem(device: BluetoothDevice, onDeviceSelected: (BluetoothDevice) -> Unit) {
     val context = LocalContext.current
-    val hasPermission = ActivityCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+    val hasPermission = BluetoothPermCompat.check(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
     val icon = when (if (hasPermission) device.bluetoothClass?.majorDeviceClass else null) {
         BluetoothClass.Device.Major.PHONE -> Icons.Filled.PhoneAndroid
@@ -6433,7 +6433,7 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
                         intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
                     }
                     device?.let { foundDevice ->
-                        if (ActivityCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
+                        if (BluetoothPermCompat.check(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
                         if (!_discoveredDevices.value.any { it.address == foundDevice.address }) {
                             _discoveredDevices.value += foundDevice
                         }
@@ -6449,7 +6449,7 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
     private val bleScanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             result.device?.let { scannedDevice ->
-                if (ActivityCompat.checkSelfPermission(application, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
+                if (BluetoothPermCompat.check(application, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
                 if (!_discoveredDevices.value.any { it.address == scannedDevice.address }) {
                     _discoveredDevices.value += scannedDevice
                 }
@@ -6459,7 +6459,7 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
         override fun onBatchScanResults(results: List<ScanResult>) {
             results.forEach { result ->
                 result.device?.let { scannedDevice ->
-                    if (ActivityCompat.checkSelfPermission(application, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return@forEach
+                    if (BluetoothPermCompat.check(application, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return@forEach
                     if (!_discoveredDevices.value.any { it.address == scannedDevice.address }) {
                         _discoveredDevices.value += scannedDevice
                     }
@@ -6513,8 +6513,8 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
         val pluginDecision = PluginBluetoothHooks.action("bluetooth.all.scan.start")
         if (pluginDecision.cancelled || pluginDecision.handled) return
         if (!_hasPermissions.value || !_bluetoothEnabled.value) return
-        if (ActivityCompat.checkSelfPermission(application, Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) return
-        if (ActivityCompat.checkSelfPermission(application, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
+        if (BluetoothPermCompat.check(application, Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) return
+        if (BluetoothPermCompat.check(application, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
 
         if (bluetoothAdapter?.isDiscovering == true) {
             runCatching { bluetoothAdapter?.cancelDiscovery() }
@@ -6549,12 +6549,12 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
         runCatching { JSONObject(pluginDecision.payloadJson).optDouble("intervalMs", _sliderValue.value.toDouble()).toFloat() }
             .getOrNull()?.let { _sliderValue.value = it.coerceIn(0f, 2000f) }
         if (!_hasPermissions.value || !_bluetoothEnabled.value || _selectedDevice.value == null) return
-        if (ActivityCompat.checkSelfPermission(application, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
+        if (BluetoothPermCompat.check(application, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
 
         _selectedDevice.value?.let { device ->
             classicSpamRunnable = object : Runnable {
                 override fun run() {
-                    if (ActivityCompat.checkSelfPermission(application, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
+                    if (BluetoothPermCompat.check(application, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
                     device.createBond()
                     handler.postDelayed(this, _sliderValue.value.toLong().coerceAtLeast(50))
                 }
