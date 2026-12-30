@@ -796,7 +796,14 @@ class MainActivity : ComponentActivity() {
         } else {
             arrayOf(Manifest.permission.BLUETOOTH, Manifest.permission.BLUETOOTH_ADMIN, Manifest.permission.ACCESS_FINE_LOCATION)
         }
-        requestBluetoothPermissionLauncher.launch(requiredPermissions)
+        val missing = requiredPermissions.filter {
+            BluetoothPermCompat.check(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isEmpty()) {
+            spamViewModel.onPermissionsGranted()
+            return
+        }
+        requestBluetoothPermissionLauncher.launch(missing.toTypedArray())
     }
 
 
@@ -6512,18 +6519,20 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
     fun startDeviceScan() {
         val pluginDecision = PluginBluetoothHooks.action("bluetooth.all.scan.start")
         if (pluginDecision.cancelled || pluginDecision.handled) return
-        if (!_hasPermissions.value || !_bluetoothEnabled.value) return
+        val adapter = bluetoothAdapter ?: return
+        if (!adapter.isEnabled) return
         if (BluetoothPermCompat.check(application, Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) return
         if (BluetoothPermCompat.check(application, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
+        val liveScanner = adapter.bluetoothLeScanner
 
-        if (bluetoothAdapter?.isDiscovering == true) {
-            runCatching { bluetoothAdapter?.cancelDiscovery() }
+        if (adapter.isDiscovering) {
+            runCatching { adapter.cancelDiscovery() }
         }
-        bleScanner?.stopScan(bleScanCallback)
+        runCatching { bleScanner?.stopScan(bleScanCallback) }
 
         _discoveredDevices.value = emptyList()
         runCatching {
-            bluetoothAdapter?.bondedDevices?.forEach { bonded ->
+            adapter.bondedDevices?.forEach { bonded ->
                 if (!_discoveredDevices.value.any { it.address == bonded.address }) {
                     _discoveredDevices.value += bonded
                 }
@@ -6531,10 +6540,10 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
         }
 
 
-        val classicStarted = bluetoothAdapter?.startDiscovery() == true
+        val classicStarted = runCatching { adapter.startDiscovery() }.getOrDefault(false)
 
 
-        bleScanner?.startScan(bleScanCallback)
+        runCatching { liveScanner?.startScan(bleScanCallback) }
 
         _isScanningDevices.value = classicStarted
     }
@@ -6548,7 +6557,7 @@ class SpamViewModel(private val application: Application) : AndroidViewModel(app
         if (pluginDecision.cancelled || pluginDecision.handled) return
         runCatching { JSONObject(pluginDecision.payloadJson).optDouble("intervalMs", _sliderValue.value.toDouble()).toFloat() }
             .getOrNull()?.let { _sliderValue.value = it.coerceIn(0f, 2000f) }
-        if (!_hasPermissions.value || !_bluetoothEnabled.value || _selectedDevice.value == null) return
+        if (bluetoothAdapter?.isEnabled != true || _selectedDevice.value == null) return
         if (BluetoothPermCompat.check(application, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
 
         _selectedDevice.value?.let { device ->
